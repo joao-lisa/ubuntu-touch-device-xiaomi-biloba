@@ -68,6 +68,12 @@ SMS сообщения :white_check_mark:
 
 SD карты :white_check_mark:
 
+NTFS и SMB/CIFS (общие папки) :white_check_mark:
+
+ZRAM своп (zstd, 2,5 ГиБ) :white_check_mark:
+
+Инфракрасный порт (IRTX / LIRC)
+
 Выключение / Перезагрузка :white_check_mark:
 
 Беспроводной внешний монитор :x:
@@ -85,6 +91,10 @@ FM радио :x:
 Хотспот :white_check_mark:
 
 WiFi :white_check_mark:
+
+TCP BBR (алгоритм по умолчанию) :white_check_mark:
+
+WireGuard VPN :white_check_mark:
 
 ## Сенсоры
 
@@ -115,3 +125,5 @@ GPS
 Доступ по MTP :white_check_mark:
 
 Доступ по ADB :white_check_mark:
+
+Дополнительные функции USB gadget (ISO / mass storage / HID / ECM-NCM / UAC2 / UVC)

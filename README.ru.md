@@ -44,6 +44,74 @@ build_auto.sh - собирает адаптации, ota и образы для 
 
 build_ci.sh - собирает адаптации, ota и образы для всех возможных вариантов.
 
+## Функции ядра (`v24.04-2.2.1`)
+
+Всё перечисленное уже включено в образы этого релиза — ничего дополнительно устанавливать не нужно.
+
+### 1. ZRAM (сжатый своп в оперативной памяти)
+При загрузке сервис `biloba-zram.service` (скрипт `/usr/libexec/biloba-zram-setup.sh`) создаёт устройство `zram0` объёмом **2,5 ГиБ** с алгоритмом **zstd** (запасной вариант — `lz4`), `vm.swappiness=100`, `vm.page-cluster=0` и приоритетом свопа `32767` (своп на диске, если он есть, используется только после него).
+
+`CONFIG_ZRAM=y`, `CONFIG_ZRAM_WRITEBACK=y`, `CONFIG_CRYPTO_LZ4/_LZ4HC/_ZSTD=y`.
+
+```bash
+zramctl                      # должен показать zram0 ~2,5G с zstd
+swapon --show
+systemctl status biloba-zram.service
+cat /proc/sys/vm/swappiness  # 100
+```
+
+Отключить: `sudo systemctl disable --now biloba-zram.service`.
+
+### 2. TCP BBR + `fq` (быстрее сеть в 4G/Wi-Fi)
+BBR — это **алгоритм по умолчанию в самом ядре** (`CONFIG_DEFAULT_BBR=y`, `# CONFIG_DEFAULT_BIC is not set`, `CONFIG_DEFAULT_TCP_CONG="bbr"`), то есть он работает с первого же отправленного пакета, ещё до каких-либо пользовательских настроек. `fq` назначается как `qdisc` по умолчанию при загрузке.
+
+```bash
+sysctl net.ipv4.tcp_congestion_control   # bbr
+sysctl net.core.default_qdisc            # fq
+```
+
+### 3. WireGuard (VPN)
+WireGuard **вкомпилирован в ядро** (`CONFIG_WIREGUARD=y`, исходники лежат в `net/wireguard/` репозитория [biloba-kernel](https://gitlab.com/biloba-ut/biloba-kernel)), DKMS не нужен.
+
+```bash
+sudo ip link add wg0 type wireguard    # без ошибки = поддерживается
+```
+
+Дальше достаточно импортировать файл `.conf` в приложении для VPN или выполнить `wg-quick up wg0`.
+
+### 4. Инфракрасный порт (универсальный пульт)
+Драйвер MediaTek `CONFIG_MTK_IRTX_PWM_SUPPORT=y`, `CONFIG_RC_CORE=y` и `CONFIG_LIRC=y`; правило `udev` открывает `/dev/irtx`, `/dev/ir-learning` и `/dev/lirc*` для пользователя `phablet`.
+
+```bash
+ls -l /dev/irtx /dev/ir-learning   # группа phablet, режим 0666
+```
+
+Излучатель находится в верхней части аппарата; используйте приложение-пульт, работающее через LIRC/IRTX, чтобы записывать и повторять коды.
+
+### 5. NTFS и общие папки Windows (SMB/CIFS)
+`CONFIG_NTFS_FS=y` вместе с `CONFIG_NTFS_RW=y` (монтирование NTFS с записью, без `ntfs-3g`) и `CONFIG_CIFS=y` с `CONFIG_CIFS_XATTR/POSIX` для доступа к общим папкам Windows/NAS.
+
+```bash
+sudo mount -t ntfs /dev/sdX1 /mnt/pendrive
+sudo mount -t cifs //192.168.0.10/share /mnt/share -o username=user
+```
+
+### 6. Расширенный USB gadget (Ethernet, звук, веб-камера, ISO и HID)
+Функции `CONFIG_USB_CONFIGFS_{ECM,NCM,F_HID,MASS_STORAGE,F_UAC2,F_UVC}=y` и утилита `biloba-usb-gadget`, превращающая телефон в загрузочную флешку/CD-ROM:
+
+```bash
+# Телефон определяется как CD-ROM с ISO (например, установщик Ubuntu)
+sudo biloba-usb-gadget iso ~/Downloads/ubuntu-24.04.iso
+
+# Телефон определяется как флешка с образом диска
+sudo biloba-usb-gadget disk ~/Downloads/pendrive.img
+
+# Вернуть обычный режим USB (MTP/ADB)
+sudo biloba-usb-gadget reset
+```
+
+---
+
 ## Прошивка
 
 Для начала нужно скачать [пребилды](https://codeberg.org/Biloba-UT/prebuilds): images-0 это 20.04, images_noble это 24.04(тестовый нестабильный плохой другие синонимы сюда). или [собрать прошивку самому](#Инструкция-по-сборке)
