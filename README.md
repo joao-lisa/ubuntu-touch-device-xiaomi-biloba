@@ -1,8 +1,14 @@
-# Ubuntu touch device tree ONLY FOR MIUI 12 (Xioami redmi note 8 2021)
+# Ubuntu Touch 24.04-2.x Device Tree for Xiaomi Redmi Note 8 2021 (`biloba`)
+
+> **Firmware base required:** Stock **MIUI 12.5 (`V12.5.9.0.RCUMIXM` — Android 11)**
 
 ![Device picture](https://gitlab.com/biloba-ut/ut-hw-models/-/raw/biloba_changes/Phones/Xiaomi%20Redmi%20Note%208%20(2021)/Xiaomi%20Redmi%20Note%208%20(2021).png?ref_type=heads)
 
-[Device page](https://devices.ubuntu-touch.io/device/biloba/)
+## Highlights in `24.04-2.x` (`noble`)
+- **Ubuntu Touch 24.04-2.2 (`noble`)** configuration (`systemd.unified_cgroup_hierarchy=0`, `4500M` system partition, `24.04-2.x-overlay` with MTK binder oFono rules).
+- **Vibration fix for 24.04:** Added `udev` permissions for `/sys/class/leds/vibrator/*` (`activate`, `duration`, `state`, `brightness`) and `VibrateDurationExtraMs: 35` in `biloba.yaml`.
+- **Wireless External Monitor (Miracast / Aethercast) improvements:** Enabled `ubuntu.widi.supported=1`, set `wifi.direct.interface=p2p0`, marked `p2p*`/`ap*` as unmanaged in NetworkManager, and added a `systemd` drop-in wrapper for `aethercast.service`.
+- **Rootless Host Build Tools (`host_bin/`):** Includes a `libsparse`-based `img2simg` tool and `make-images-rootless.sh` (`fakeroot` + `mke2fs -d`) to build full `system.img` without requiring Docker or `sudo mount`.
 
 ## Compile guide
 

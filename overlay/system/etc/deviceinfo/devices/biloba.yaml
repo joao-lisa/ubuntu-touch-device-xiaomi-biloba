@@ -13,4 +13,5 @@ biloba:
   FlashlightSysfsPath: "/sys/devices/platform/odm/odm:flashlights_cust_gpio/torch_brightness"
   FlashlightSwitchPath: "/sys/devices/platform/odm/odm:flashlights_cust_gpio/torch_brightness"
   DoubleTapToWake: "/proc/tp_gesture|1|0"
+  VibrateDurationExtraMs: 35
   FilesystemEncryption: true

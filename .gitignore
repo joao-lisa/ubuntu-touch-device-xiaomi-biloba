@@ -1,0 +1,14 @@
+# Build directories and artifacts
+build/
+build_dir/
+images/
+ota/
+ota_work/
+out/
+toolchain/
+release_assets/
+deviceinfo
+
+# Host build shims (auto-created or local)
+host_bin/python2
+host_bin/python2.7

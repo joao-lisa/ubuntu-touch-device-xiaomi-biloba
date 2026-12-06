@@ -1,0 +1,68 @@
+#!/usr/bin/env python3
+import ctypes
+import os
+import sys
+
+def main():
+    args = sys.argv[1:]
+    block_size = 4096
+    if len(args) >= 2 and args[0] == "-b":
+        block_size = int(args[1])
+        args = args[2:]
+
+    if len(args) != 2:
+        sys.stderr.write(f"Usage: {sys.argv[0]} [-b block_size] <raw_image_file> <sparse_image_file>\n")
+        sys.exit(1)
+
+    in_path, out_path = args[0], args[1]
+
+    lib = ctypes.CDLL("/usr/lib/x86_64-linux-gnu/android/libsparse.so.0")
+
+    lib.sparse_file_new.argtypes = [ctypes.c_uint, ctypes.c_int64]
+    lib.sparse_file_new.restype = ctypes.c_void_p
+
+    lib.sparse_file_destroy.argtypes = [ctypes.c_void_p]
+    lib.sparse_file_destroy.restype = None
+
+    lib.sparse_file_read.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_bool, ctypes.c_bool]
+    lib.sparse_file_read.restype = ctypes.c_int
+
+    lib.sparse_file_write.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_bool, ctypes.c_bool, ctypes.c_bool]
+    lib.sparse_file_write.restype = ctypes.c_int
+
+    in_fd = os.open(in_path, os.O_RDONLY)
+    length = os.lseek(in_fd, 0, os.SEEK_END)
+    os.lseek(in_fd, 0, os.SEEK_SET)
+
+    if length <= 0 or (length % block_size) != 0:
+        sys.stderr.write(f"Invalid input file length {length} for block size {block_size}\n")
+        os.close(in_fd)
+        sys.exit(1)
+
+    s = lib.sparse_file_new(block_size, length)
+    if not s:
+        sys.stderr.write("Failed to create sparse_file\n")
+        os.close(in_fd)
+        sys.exit(1)
+
+    # read_mode: sparse=False, crc=False
+    ret = lib.sparse_file_read(s, in_fd, False, False)
+    if ret < 0:
+        sys.stderr.write(f"Failed to read input image: {ret}\n")
+        lib.sparse_file_destroy(s)
+        os.close(in_fd)
+        sys.exit(1)
+
+    out_fd = os.open(out_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o664)
+    # write: gz=False, sparse=True, crc=False
+    ret = lib.sparse_file_write(s, out_fd, False, True, False)
+    os.close(out_fd)
+    lib.sparse_file_destroy(s)
+    os.close(in_fd)
+
+    if ret < 0:
+        sys.stderr.write(f"Failed to write sparse image: {ret}\n")
+        sys.exit(1)
+
+if __name__ == "__main__":
+    main()

@@ -169,8 +169,14 @@ KERNEL=="kvm", GROUP="phablet", MODE="0660"
 ACTION=="add|change", SUBSYSTEM=="leds", KERNEL=="flashlight", RUN+="/bin/chgrp android_input /sys/class/leds/%k/brightness"
 ACTION=="add|change", SUBSYSTEM=="leds", KERNEL=="flashlight", RUN+="/bin/chmod g+w /sys/class/leds/%k/brightness"
 
-# ignore second Wi-Fi interface in NetworkManager
+# Set vibrator permissions for hfd-service and Android HAL
+ACTION=="add|change", SUBSYSTEM=="leds", KERNEL=="vibrator", RUN+="/bin/chgrp system /sys/class/leds/%k/activate /sys/class/leds/%k/duration /sys/class/leds/%k/state /sys/class/leds/%k/brightness"
+ACTION=="add|change", SUBSYSTEM=="leds", KERNEL=="vibrator", RUN+="/bin/chmod 0666 /sys/class/leds/%k/activate /sys/class/leds/%k/duration /sys/class/leds/%k/state /sys/class/leds/%k/brightness"
+
+# ignore second Wi-Fi and P2P/AP interfaces in NetworkManager (needed for Miracast/Aethercast & Hotspot)
 ACTION=="add", SUBSYSTEM=="net", KERNEL=="wlan1", ENV{NM_UNMANAGED}="1"
+ACTION=="add", SUBSYSTEM=="net", KERNEL=="p2p*", ENV{NM_UNMANAGED}="1"
+ACTION=="add", SUBSYSTEM=="net", KERNEL=="ap*", ENV{NM_UNMANAGED}="1"
 
 # From biloba vendor part
 

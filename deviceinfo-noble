@@ -1,2 +1,4 @@
 source deviceinfo-focal
-deviceinfo_ubuntu_touch_release="24.04-1.x"
+deviceinfo_ubuntu_touch_release="24.04-2.x"
+deviceinfo_kernel_cmdline="console=tty0 bootopt=64S3,32N2,64N2 systempart=/dev/mapper/system_a:ro systemd.unified_cgroup_hierarchy=0"
+deviceinfo_system_partition_size="4500M"

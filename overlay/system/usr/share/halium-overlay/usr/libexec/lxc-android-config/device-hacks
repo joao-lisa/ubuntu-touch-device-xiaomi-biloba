@@ -11,11 +11,10 @@ while [ "$(getprop vendor.mtk.nvram.ready)" != "1" ]; do sleep 0.2; done
 while [ ! -e /dev/wmtWifi ]; do sleep 0.2; done
 echo S > /dev/wmtWifi
 
-# enable WDS
-# setprop ubuntu.widi.supported 1
-
-# set wifi.interface property since urfkill.conf expects that
+# enable WDS (Wireless Display / Aethercast) and set Wi-Fi / P2P interfaces
+setprop ubuntu.widi.supported 1
 setprop wifi.interface wlan0
+setprop wifi.direct.interface p2p0
 
 # Enable WoWLAN to avoid network disconnect before suspend
 while [ ! -e /sys/class/ieee80211/phy0 ]; do sleep 1; done
