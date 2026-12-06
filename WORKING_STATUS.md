@@ -68,6 +68,12 @@ RTC time :white_check_mark:
 
 SD card storage :white_check_mark:
 
+NTFS & SMB/CIFS shares :white_check_mark:
+
+ZRAM swap (zstd, 2.5 GiB) :white_check_mark:
+
+Infrared (IRTX / LIRC)
+
 Shutdown / Reboot :white_check_mark:
 
 Wireless External monitor :x:
@@ -85,6 +91,10 @@ FM radio :x:
 Hotspot :white_check_mark:
 
 WiFi :white_check_mark:
+
+TCP BBR (default congestion control) :white_check_mark:
+
+WireGuard VPN :white_check_mark:
 
 ## Sensors
 
@@ -115,3 +125,5 @@ Volume control :white_check_mark:
 MTP access :white_check_mark:
 
 ADB access :white_check_mark:
+
+USB gadget extras (ISO / mass storage / HID / ECM-NCM / UAC2 / UVC)
