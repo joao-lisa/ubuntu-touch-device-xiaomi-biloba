@@ -1,0 +1,13 @@
+[Unit]
+Description=Biloba 2.5GB ZRAM (LZ4/ZSTD) & TCP BBR Tuning
+DefaultDependencies=no
+After=local-fs.target
+Before=zram-touch.service swap.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/biloba-zram-setup.sh
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,53 @@
+#!/bin/sh
+# Helper utility to switch Biloba USB port into Bootable ISO / Mass Storage or HID mode
+# Usage:
+#   sudo biloba-usb-gadget iso /path/to/linux.iso
+#   sudo biloba-usb-gadget disk /path/to/disk.img
+#   sudo biloba-usb-gadget reset
+
+G="/sys/kernel/config/usb_gadget/g1"
+if [ ! -d "$G" ]; then
+    echo "USB configfs gadget not found at $G"
+    exit 1
+fi
+
+UDC_NAME=$(ls /sys/class/udc | head -n 1)
+
+case "$1" in
+    iso|disk)
+        IMG="$2"
+        if [ -z "$IMG" ] || [ ! -f "$IMG" ]; then
+            echo "Usage: sudo $0 $1 /path/to/file.iso"
+            exit 1
+        fi
+        echo "" > "$G/UDC" 2>/dev/null || true
+        mkdir -p "$G/functions/mass_storage.0/lun.0"
+        echo 1 > "$G/functions/mass_storage.0/lun.0/removable"
+        if [ "$1" = "iso" ]; then
+            echo 1 > "$G/functions/mass_storage.0/lun.0/cdrom"
+            echo 1 > "$G/functions/mass_storage.0/lun.0/ro"
+        else
+            echo 0 > "$G/functions/mass_storage.0/lun.0/cdrom"
+            echo 0 > "$G/functions/mass_storage.0/lun.0/ro"
+        fi
+        echo "$IMG" > "$G/functions/mass_storage.0/lun.0/file"
+        CONF=$(ls -d "$G/configs/"* | head -n 1)
+        ln -sf "$G/functions/mass_storage.0" "$CONF/mass_storage.0"
+        echo "$UDC_NAME" > "$G/UDC"
+        echo "Mounted $IMG over USB ($1 mode)!"
+        ;;
+    reset)
+        echo "" > "$G/UDC" 2>/dev/null || true
+        CONF=$(ls -d "$G/configs/"* | head -n 1)
+        rm -f "$CONF/mass_storage.0" 2>/dev/null || true
+        if [ -f "$G/functions/mass_storage.0/lun.0/file" ]; then
+            echo "" > "$G/functions/mass_storage.0/lun.0/file" 2>/dev/null || true
+        fi
+        echo "$UDC_NAME" > "$G/UDC"
+        echo "Restored normal USB mode."
+        ;;
+    *)
+        echo "Usage: sudo biloba-usb-gadget {iso <file.iso> | disk <file.img> | reset}"
+        exit 1
+        ;;
+esac

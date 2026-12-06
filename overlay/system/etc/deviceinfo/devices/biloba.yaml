@@ -14,4 +14,17 @@ biloba:
   FlashlightSwitchPath: "/sys/devices/platform/odm/odm:flashlights_cust_gpio/torch_brightness"
   DoubleTapToWake: "/proc/tp_gesture|1|0"
   VibrateDurationExtraMs: 35
+  CollapsedPanelHeight: 84
+  DisplayCutoutsCollapsed:
+    - 0 0 36 84
+    - 450 0 180 84
+    - 1044 0 36 84
+  DisplayCutoutsCollapsedLight:
+    - 0 0 36 84
+    - 450 0 180 84
+    - 1044 0 36 84
+  DisplayCutoutsExpanded:
+    - 0 0 36 168
+    - 450 0 180 84
+    - 1044 0 36 168
   FilesystemEncryption: true
