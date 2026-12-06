@@ -1,80 +1,132 @@
-# Ubuntu Touch 24.04-2.x Device Tree for Xiaomi Redmi Note 8 2021 (`biloba`)
+# Ubuntu Touch 24.04-2.x — Xiaomi Redmi Note 8 2021 (`biloba`)
 
-> **Firmware base required:** Stock **MIUI 12.5 (`V12.5.9.0.RCUMIXM` — Android 11)**
+[![Latest Release](https://img.shields.io/github/v/release/joao-lisa/ubuntu-touch-device-xiaomi-biloba?label=Release&color=E95420)](https://github.com/joao-lisa/ubuntu-touch-device-xiaomi-biloba/releases/latest)
+[![Base](https://img.shields.io/badge/Ubuntu_Touch-24.04--2.x_(Noble)-orange)](https://github.com/joao-lisa/ubuntu-touch-device-xiaomi-biloba/releases/latest)
+[![Halium](https://img.shields.io/badge/Halium-11.0_(Android_11)-blue)](https://halium.org)
 
-![Device picture](https://gitlab.com/biloba-ut/ut-hw-models/-/raw/biloba_changes/Phones/Xiaomi%20Redmi%20Note%208%20(2021)/Xiaomi%20Redmi%20Note%208%20(2021).png?ref_type=heads)
+Repositório de adaptação (device tree) e imagens pré-compiladas do **Ubuntu Touch 24.04-2.x (`noble`)** para o **Xiaomi Redmi Note 8 2021** (codename: `biloba` — MediaTek Helio G85 / MT6768).
 
-## Highlights in `24.04-2.x` (`noble`)
-- **Ubuntu Touch 24.04-2.2 (`noble`)** configuration (`systemd.unified_cgroup_hierarchy=0`, `4500M` system partition, `24.04-2.x-overlay` with MTK binder oFono rules).
-- **Vibration fix for 24.04:** Added `udev` permissions for `/sys/class/leds/vibrator/*` (`activate`, `duration`, `state`, `brightness`) and `VibrateDurationExtraMs: 35` in `biloba.yaml`.
-- **Wireless External Monitor (Miracast / Aethercast) improvements:** Enabled `ubuntu.widi.supported=1`, set `wifi.direct.interface=p2p0`, marked `p2p*`/`ap*` as unmanaged in NetworkManager, and added a `systemd` drop-in wrapper for `aethercast.service`.
-- **Rootless Host Build Tools (`host_bin/`):** Includes a `libsparse`-based `img2simg` tool and `make-images-rootless.sh` (`fakeroot` + `mke2fs -d`) to build full `system.img` without requiring Docker or `sudo mount`.
+> [!IMPORTANT]
+> **Base de firmware obrigatória:** O aparelho deve estar com a ROM oficial **MIUI 12.5 (`V12.5.9.0.RCUMIXM` — Android 11)** instalada completamente antes de gravar o Ubuntu Touch, além de estar com o bootloader desbloqueado.
 
-## Compile guide
+---
 
-Compilation process requires only docker
+## Novidades e Correções neste Build (`24.04-2.x`)
 
+- **Ubuntu Touch 24.04-2.2 (`noble`)**: Configurado com `systemd.unified_cgroup_hierarchy=0`, partição `system` redimensionada para `4500M` e overlay específico `24.04-2.x-overlay`.
+- **Correção de Vibração (`hfd-service`)**: Regras `udev` adicionadas para `/sys/class/leds/vibrator/{activate,duration,state,brightness}` e ajuste de pulso tátil (`VibrateDurationExtraMs: 35`) em `biloba.yaml`.
+- **Melhorias para Monitor Externo Sem Fio (Miracast / Aethercast)**: Propriedades `ubuntu.widi.supported=1` e `wifi.direct.interface=p2p0` ativadas, interfaces `p2p*` e `ap*` ignoradas pelo NetworkManager (`NM_UNMANAGED=1`) e serviço `systemd` configurado via wrapper em `/etc/systemd/system/aethercast.service.d/`.
+- **Telefonia MediaTek (`oFono`)**: Configuração atualizada do plugin binder (`extPlugin = mtk`, `radioInterface = 1.4`) para dados móveis 4G, chamadas e SMS/MMS.
+- **Compilação Rootless (`host_bin/`)**: Utilitários locais (`img2simg` via `libsparse` e `make-images-rootless.sh` com `fakeroot` + `mke2fs -d`) permitindo gerar as imagens sem depender de Docker ou `sudo mount`.
+
+---
+
+## Download e Instalação (Flashing)
+
+### 1. Baixar as imagens
+Baixe os arquivos da [última Release publicada aqui no GitHub](https://github.com/joao-lisa/ubuntu-touch-device-xiaomi-biloba/releases/latest):
+- `boot.img`
+- `dtbo.img`
+- `system.img.zst`
+- `SHA256SUMS.txt` *(opcional, para verificar a integridade)*
+
+No terminal, na pasta onde baixou os arquivos, verifique (opcional) e extraia o `system.img`:
+
+```bash
+sha256sum -c SHA256SUMS.txt
+unzstd system.img.zst
+```
+*(Caso não tenha o `zstd` instalado: `sudo apt install zstd` no Ubuntu/Debian).*
+
+### 2. Gravar via Fastboot
+1. Certifique-se de estar na ROM stock **MIUI 12.5 (`V12.5.9.0.RCUMIXM`)**.
+2. Desligue o celular e entre no modo **Fastboot** segurando **Power + Volume Menos**, depois conecte ao PC via USB.
+3. Reinicie para o modo **fastbootd** (obrigatório para gravar partições dinâmicas):
+   ```bash
+   fastboot reboot fastboot
+   ```
+   *(Aguarde aparecer a tela do `fastbootd` no aparelho).*
+4. Grave as partições:
+   ```bash
+   fastboot flash dtbo dtbo.img
+   fastboot flash boot boot.img
+   fastboot flash system system.img
+   ```
+5. Volte ao bootloader e inicie no Recovery:
+   ```bash
+   fastboot reboot bootloader
+   fastboot reboot recovery
+   ```
+6. Na tela do Recovery no celular, formate os dados (obrigatório na primeira instalação):
+   - Toque em **Factory reset** -> **Format data / factory reset** -> **Format data**.
+   - Volte ao menu inicial e toque em **Reboot system now**.
+
+---
+
+## Como Compilar do Zero
+
+### Opção A: Direto no Host Linux (Debian/Ubuntu x86_64 — sem Docker)
+```bash
+# 1. Selecionar variante noble (24.04-2.x)
+ln -sf deviceinfo-noble deviceinfo
+
+# 2. Clonar ferramentas de build Halium (se ainda não existirem)
+[ -d build ] || git clone https://gitlab.com/ubports/community-ports/halium-generic-adaptation-build-tools -b main build
+
+# 3. Compilar kernel + pacote de adaptação do device
+PATH="$PWD/host_bin:/usr/sbin:/sbin:$PATH" ./build.sh -b build_dir
+
+# 4. Baixar rootfs 24.04-2.x + montar pacote OTA falso
+PATH="$PWD/host_bin:/usr/sbin:/sbin:$PATH" ./build/prepare-fake-ota.sh out/device_biloba_usrmerge.tar.xz ota
+
+# 5. Gerar boot.img, dtbo.img, rootfs.img e system.img em images/
+mkdir -p ota_work
+PATH="$PWD/host_bin:/usr/sbin:/sbin:$PATH" ./host_bin/make-images-rootless.sh ota images ota_work
+```
+
+### Opção B: Usando o pacote pré-compilado `device_biloba_usrmerge.tar.xz` da Release (sem recompilar o kernel)
+Se quiser apenas atualizar o *rootfs* do Ubuntu Touch com uma nova build diária do UBports sem recompilar o kernel:
+```bash
+[ -d build ] || git clone https://gitlab.com/ubports/community-ports/halium-generic-adaptation-build-tools -b main build
+mkdir -p out ota_work
+wget -O out/device_biloba_usrmerge.tar.xz https://github.com/joao-lisa/ubuntu-touch-device-xiaomi-biloba/releases/latest/download/device_biloba_usrmerge.tar.xz
+ln -sf deviceinfo-noble deviceinfo
+PATH="$PWD/host_bin:/usr/sbin:/sbin:$PATH" ./build/prepare-fake-ota.sh out/device_biloba_usrmerge.tar.xz ota
+PATH="$PWD/host_bin:/usr/sbin:/sbin:$PATH" ./host_bin/make-images-rootless.sh ota images ota_work
+```
+
+### Opção C: Via Docker
 ```bash
 chmod +x build_auto.sh
-./build_auto.sh <focal or noble>
+./build_auto.sh noble
 ```
 
-Images containes in images directory
+---
 
-### Build images from adaptations prebuild (without kernel compileing)
+## Status do Hardware (`24.04-2.x`)
 
-```bash
-[ -d build ] || git clone https://gitlab.com/ubports/community-ports/halium-generic-adaptation-build-tools -b main build # Cloning build scripts if don`t exists
-GIT_LFS_SKIP_SMUDGE=1 git clone --depth 1 https://codeberg.org/Biloba-UT/prebuilds.git # clone prebuilds repository without flashable images
-mv prebuilds/device_adaptations out
-rm -rdf prebuilds
-source build_functions.sh
-choice_deviceinfo <focal or noble>
-build_ota_package ota # Fake ota building
-build_flashable_images ota images # Convert fake ota to flashable images
-```
+| Categoria | Funcionalidade | Status |
+| :--- | :--- | :---: |
+| **Tela & GPU** | Boot na interface (Lomiri), Aceleração de Hardware / Vídeo, Brilho manual e automático, Rotação, Double-tap to wake | ✅ |
+| **Áudio** | Alto-falante, Fone de ouvido, Microfone, Controle de volume | ✅ |
+| **Câmeras** | Foto, Vídeo, Alternar câmeras (traseira/frontal), Flash / Lanterna | ✅ |
+| **Rede & Celular** | Wi-Fi, Hotspot, Bluetooth, Modo Avião, Dual SIM, Dados móveis 4G/LTE, Ligações (2G/3G), SMS, MMS | ✅ |
+| **Sensores & Extras** | Leitor de Digital, LED de Notificação, Vibração (fix incluído), Cartão SD, MTP, ADB, Waydroid, Criptografia | ✅ |
+| **Experimental / Pendente** | Monitor Externo Sem Fio (Miracast / Aethercast — patch incluído para teste), GPS | ⚠️ |
+| **Não suportado** | Rádio FM, VoLTE (aguardando suporte IMS MediaTek upstream no UBports) | ❌ |
 
-### Compile output
-
-boot.img - linux + halium initrd
-
-rootfs.img - raw rootfs formated in ext4
-
-system.img - rootfs.img converted to android sparse format
-
-dtbo.img - dtbo prebulit
-
-## Build scripts overview
-
-build_auto.sh - builds adaptations, ota and images for variant passed to first argument
-
-build_ci.sh - builds adapation, ota and images for all avalibale variants
-
-## Port to halium 12 - 13
-
-Xioami don`t publish miui 13 - 14 kernel source for this device
-
-## Flashing
-
-First, you need to download [prebuilds](https://codeberg.org/Biloba-UT/prebuilds) images-0 is 20.04, images_noble is 24.04(testing unstable bad other synonyms here) or [build yourself](#Compile-guide)
-
-After that, you should install the stock firmware version V12.5.9.0.RCUMIXM completely (flash_all).
-
-Then, reboot to fastboot mode (Off device and hold power and vol - buttons) and run this command fastboot reboot fastboot
-
-Finally, run these commands in the terminal window that should be open in the folder where you downloaded the files:
-
-```bash
-fastboot flash dtbo dtbo.img
-fastboot flash boot boot.img
-fastboot flash system system.img
-fastboot reboot bootloader
-```
-
-Wait fastboot word on display and run fastboot reboot recovery command
-
-After this, the phone will reboot into recovery mode. Then tap on 'Factory reset' -> 'Format data/factory reset' -> 'Format data'. After that, simply reboot the phone.
+---
 
 ## Screenshots
 
-![Lockscreen](screenshots/lockscreen.png) ![App launcher](screenshots/app_launcher.png) ![Main menu](screenshots/mainmenu.png) ![Opened apps menu](screenshots/openedappsmenu.png)
+<p align="center">
+  <img src="screenshots/lockscreen.png" width="22%" alt="Lockscreen" />
+  <img src="screenshots/app_launcher.png" width="22%" alt="App launcher" />
+  <img src="screenshots/mainmenu.png" width="22%" alt="Main menu" />
+  <img src="screenshots/openedappsmenu.png" width="22%" alt="Opened apps" />
+</p>
+
+## Créditos
+- Port Halium 11 original (`biloba`): [Xixired / biloba-ut](https://gitlab.com/biloba-ut)
+- Kernel source: [biloba-kernel (`halium-11`)](https://gitlab.com/biloba-ut/biloba-kernel)
+- Sistema e Rootfs: [UBports Foundation](https://ubports.com/)
