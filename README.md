@@ -1,48 +1,50 @@
+**🌐 Language:** **English** | [Português (Brasil)](README.pt-BR.md)
+
 # Ubuntu Touch 24.04-2.x — Xiaomi Redmi Note 8 2021 (`biloba`)
 
 [![Latest Release](https://img.shields.io/github/v/release/joao-lisa/ubuntu-touch-device-xiaomi-biloba?label=Release&color=E95420)](https://github.com/joao-lisa/ubuntu-touch-device-xiaomi-biloba/releases/latest)
 [![Base](https://img.shields.io/badge/Ubuntu_Touch-24.04--2.x_(Noble)-orange)](https://github.com/joao-lisa/ubuntu-touch-device-xiaomi-biloba/releases/latest)
 [![Halium](https://img.shields.io/badge/Halium-11.0_(Android_11)-blue)](https://halium.org)
 
-Repositório de adaptação (device tree) e imagens pré-compiladas do **Ubuntu Touch 24.04-2.x (`noble`)** para o **Xiaomi Redmi Note 8 2021** (codename: `biloba` — MediaTek Helio G85 / MT6768).
+Device tree (adaptation) repository and prebuilt images of **Ubuntu Touch 24.04-2.x (`noble`)** for the **Xiaomi Redmi Note 8 2021** (codename: `biloba` — MediaTek Helio G85 / MT6768).
 
 > [!IMPORTANT]
-> **Base de firmware obrigatória:** O aparelho deve estar com a ROM oficial **MIUI 12.5 (`V12.5.9.0.RCUMIXM` — Android 11)** instalada completamente antes de gravar o Ubuntu Touch, além de estar com o bootloader desbloqueado.
+> **Required firmware base:** The device must have the official **MIUI 12.5 (`V12.5.9.0.RCUMIXM` — Android 11)** ROM fully installed before flashing Ubuntu Touch, and the bootloader must be unlocked.
 
 ---
 
-## Novidades e Correções neste Build (`24.04-2.x`)
+## What's New and Fixed in This Build (`24.04-2.x`)
 
-- **Kernel `biloba-plus` (v24.04-2.2.1)**: ZRAM com LZ4/ZSTD e *writeback*, **TCP BBR como controle de congestionamento padrão**, **WireGuard** embutido, **infravermelho (IRTX/LIRC)**, NTFS (leitura/escrita) e CIFS/SMB, além de funções extras de USB gadget (ECM/NCM, HID, Mass Storage, UAC2, UVC). Detalhes e verificação em [Funcionalidades do Kernel](#funcionalidades-do-kernel-v2404-221).
-- **Dinâmica da interface (`biloba.yaml`)**: recortes de *notch* configurados para painel recolhido e expandido.
-- **Ubuntu Touch 24.04-2.2 (`noble`)**: Configurado com `systemd.unified_cgroup_hierarchy=0`, partição `system` redimensionada para `4500M` e overlay específico `24.04-2.x-overlay`.
-- **Correção de Vibração (`hfd-service`)**: Regras `udev` adicionadas para `/sys/class/leds/vibrator/{activate,duration,state,brightness}` e ajuste de pulso tátil (`VibrateDurationExtraMs: 35`) em `biloba.yaml`.
-- **Melhorias para Monitor Externo Sem Fio (Miracast / Aethercast)**: Propriedades `ubuntu.widi.supported=1` e `wifi.direct.interface=p2p0` ativadas, interfaces `p2p*` e `ap*` ignoradas pelo NetworkManager (`NM_UNMANAGED=1`) e serviço `systemd` configurado via wrapper em `/etc/systemd/system/aethercast.service.d/`.
-- **Telefonia MediaTek (`oFono`)**: Configuração atualizada do plugin binder (`extPlugin = mtk`, `radioInterface = 1.4`) para dados móveis 4G, chamadas e SMS/MMS.
-- **Compilação Rootless (`host_bin/`)**: Utilitários locais (`img2simg` via `libsparse` e `make-images-rootless.sh` com `fakeroot` + `mke2fs -d`) permitindo gerar as imagens sem depender de Docker ou `sudo mount`.
+- **`biloba-plus` kernel (v24.04-2.2.1)**: ZRAM with LZ4/ZSTD and *writeback*, **TCP BBR as the default congestion control**, built-in **WireGuard**, **infrared (IRTX/LIRC)**, NTFS (read/write) and CIFS/SMB, plus extra USB gadget functions (ECM/NCM, HID, Mass Storage, UAC2, UVC). Details and verification in [Kernel Features](#kernel-features-v2404-221).
+- **UI tuning (`biloba.yaml`)**: notch cutouts configured for collapsed and expanded panels.
+- **Ubuntu Touch 24.04-2.2 (`noble`)**: Configured with `systemd.unified_cgroup_hierarchy=0`, `system` partition resized to `4500M`, and the dedicated `24.04-2.x-overlay` overlay.
+- **Vibration fix (`hfd-service`)**: `udev` rules added for `/sys/class/leds/vibrator/{activate,duration,state,brightness}` and haptic pulse tuning (`VibrateDurationExtraMs: 35`) in `biloba.yaml`.
+- **Wireless external display improvements (Miracast / Aethercast)**: `ubuntu.widi.supported=1` and `wifi.direct.interface=p2p0` properties enabled, `p2p*` and `ap*` interfaces ignored by NetworkManager (`NM_UNMANAGED=1`), and the `systemd` service configured through a wrapper in `/etc/systemd/system/aethercast.service.d/`.
+- **MediaTek telephony (`oFono`)**: Updated binder plugin configuration (`extPlugin = mtk`, `radioInterface = 1.4`) for 4G mobile data, calls and SMS/MMS.
+- **Rootless build (`host_bin/`)**: Local utilities (`img2simg` via `libsparse` and `make-images-rootless.sh` using `fakeroot` + `mke2fs -d`) to build the images without Docker or `sudo mount`.
 
 ---
 
-## Funcionalidades do Kernel (`v24.04-2.2.1`)
+## Kernel Features (`v24.04-2.2.1`)
 
-Tudo abaixo já vem ativado nas imagens desta Release — nenhum módulo extra precisa ser instalado.
+Everything below is already enabled in this Release's images — no extra modules need to be installed.
 
-### 1. ZRAM (swap comprimido na RAM)
-Um dispositivo `zram0` de **2,5 GiB** é criado no boot pelo serviço `biloba-zram.service` (script `/usr/libexec/biloba-zram-setup.sh`), com algoritmo **zstd** (fallback `lz4`), `vm.swappiness=100`, `vm.page-cluster=0` e prioridade de swap `32767` (o swap em disco, se existir, só é usado depois).
+### 1. ZRAM (compressed swap in RAM)
+A **2.5 GiB** `zram0` device is created at boot by `biloba-zram.service` (script `/usr/libexec/biloba-zram-setup.sh`), using **zstd** (fallback `lz4`), `vm.swappiness=100`, `vm.page-cluster=0` and swap priority `32767` (disk swap, if any, is only used afterwards).
 
 `CONFIG_ZRAM=y`, `CONFIG_ZRAM_WRITEBACK=y`, `CONFIG_CRYPTO_LZ4/_LZ4HC/_ZSTD=y`.
 
 ```bash
-zramctl                      # deve mostrar zram0 ~2,5G com zstd
+zramctl                      # should show zram0 ~2.5G with zstd
 swapon --show
 systemctl status biloba-zram.service
 cat /proc/sys/vm/swappiness  # 100
 ```
 
-Para desativar: `sudo systemctl disable --now biloba-zram.service`.
+To disable: `sudo systemctl disable --now biloba-zram.service`.
 
-### 2. TCP BBR + `fq` (rede mais rápida em 4G/Wi-Fi)
-O BBR é o algoritmo **padrão do próprio kernel** (`CONFIG_DEFAULT_BBR=y`, `# CONFIG_DEFAULT_BIC is not set`, `CONFIG_DEFAULT_TCP_CONG="bbr"`), ou seja, vale desde o primeiro pacote enviado, mesmo antes de qualquer ajuste de usuário. O `fq` é aplicado como `qdisc` padrão no boot.
+### 2. TCP BBR + `fq` (faster networking on 4G/Wi-Fi)
+BBR is the kernel's **built-in default** (`CONFIG_DEFAULT_BBR=y`, `# CONFIG_DEFAULT_BIC is not set`, `CONFIG_DEFAULT_TCP_CONG="bbr"`), so it applies from the very first packet, before any user tuning. `fq` is applied as the default `qdisc` at boot.
 
 ```bash
 sysctl net.ipv4.tcp_congestion_control   # bbr
@@ -50,112 +52,112 @@ sysctl net.core.default_qdisc            # fq
 ```
 
 ### 3. WireGuard (VPN)
-WireGuard está **compilado dentro do kernel** (`CONFIG_WIREGUARD=y`, fontes vendorizadas em `net/wireguard/` do [biloba-kernel](https://gitlab.com/biloba-ut/biloba-kernel)), sem necessidade de DKMS.
+WireGuard is **built into the kernel** (`CONFIG_WIREGUARD=y`, sources vendored in `net/wireguard/` of [biloba-kernel](https://gitlab.com/biloba-ut/biloba-kernel)), no DKMS required.
 
 ```bash
-sudo ip link add wg0 type wireguard    # sem erro = suportado
+sudo ip link add wg0 type wireguard    # no error = supported
 ```
 
-Depois é só importar o arquivo `.conf` no aplicativo de VPN ou usar `wg-quick up wg0`.
+Then just import the `.conf` file in the VPN app or use `wg-quick up wg0`.
 
-### 4. Infravermelho (controle universal)
-Driver MediaTek `CONFIG_MTK_IRTX_PWM_SUPPORT=y`, `CONFIG_RC_CORE=y` e `CONFIG_LIRC=y`; regra `udev` libera `/dev/irtx`, `/dev/ir-learning` e `/dev/lirc*` para o usuário `phablet`.
+### 4. Infrared (universal remote)
+MediaTek driver `CONFIG_MTK_IRTX_PWM_SUPPORT=y`, `CONFIG_RC_CORE=y` and `CONFIG_LIRC=y`; a `udev` rule grants the `phablet` user access to `/dev/irtx`, `/dev/ir-learning` and `/dev/lirc*`.
 
 ```bash
-ls -l /dev/irtx /dev/ir-learning   # grupo phablet, modo 0666
+ls -l /dev/irtx /dev/ir-learning   # group phablet, mode 0666
 ```
 
-O emissor fica no topo do aparelho; use um app de controle remoto que fale LIRC/IRTX para gravar e repetir códigos.
+The emitter is at the top of the device; use a remote-control app that speaks LIRC/IRTX to record and replay codes.
 
-### 5. NTFS e compartilhamentos Windows (SMB/CIFS)
-`CONFIG_NTFS_FS=y` com `CONFIG_NTFS_RW=y` (montagem NTFS com escrita, sem `ntfs-3g`) e `CONFIG_CIFS=y` com `CONFIG_CIFS_XATTR/POSIX` para acessar pastas compartilhadas do Windows/NAS.
+### 5. NTFS and Windows shares (SMB/CIFS)
+`CONFIG_NTFS_FS=y` with `CONFIG_NTFS_RW=y` (NTFS mounting with write support, no `ntfs-3g`) and `CONFIG_CIFS=y` with `CONFIG_CIFS_XATTR/POSIX` to access Windows/NAS shared folders.
 
 ```bash
 sudo mount -t ntfs /dev/sdX1 /mnt/pendrive
-sudo mount -t cifs //192.168.0.10/compartilhado /mnt/share -o username=user
+sudo mount -t cifs //192.168.0.10/shared /mnt/share -o username=user
 ```
 
-### 6. USB gadget estendido (Ethernet, áudio, webcam, ISO e HID)
-Funções `CONFIG_USB_CONFIGFS_{ECM,NCM,F_HID,MASS_STORAGE,F_UAC2,F_UVC}=y`, com o utilitário `biloba-usb-gadget` para transformar o celular em pendrive/CD-ROM bootável:
+### 6. Extended USB gadget (Ethernet, audio, webcam, ISO and HID)
+Functions `CONFIG_USB_CONFIGFS_{ECM,NCM,F_HID,MASS_STORAGE,F_UAC2,F_UVC}=y`, with the `biloba-usb-gadget` utility to turn the phone into a bootable flash drive/CD-ROM:
 
 ```bash
-# Celular aparece como CD-ROM com uma ISO (ex.: instalador do Ubuntu)
+# Phone appears as a CD-ROM with an ISO (e.g. Ubuntu installer)
 sudo biloba-usb-gadget iso ~/Downloads/ubuntu-24.04.iso
 
-# Celular aparece como pendrive com uma imagem de disco
+# Phone appears as a flash drive with a disk image
 sudo biloba-usb-gadget disk ~/Downloads/pendrive.img
 
-# Volta ao modo USB normal (MTP/ADB)
+# Back to normal USB mode (MTP/ADB)
 sudo biloba-usb-gadget reset
 ```
 
 ---
 
-## Download e Instalação (Flashing)
+## Download and Installation (Flashing)
 
-### 1. Baixar as imagens
-Baixe os arquivos da [última Release publicada aqui no GitHub](https://github.com/joao-lisa/ubuntu-touch-device-xiaomi-biloba/releases/latest):
+### 1. Download the images
+Download the files from the [latest Release published here on GitHub](https://github.com/joao-lisa/ubuntu-touch-device-xiaomi-biloba/releases/latest):
 - `boot.img`
 - `dtbo.img`
 - `system.img.zst`
-- `SHA256SUMS.txt` *(opcional, para verificar a integridade)*
+- `SHA256SUMS.txt` *(optional, to verify integrity)*
 
-No terminal, na pasta onde baixou os arquivos, verifique (opcional) e extraia o `system.img`:
+In a terminal, in the folder where you downloaded the files, verify (optional) and extract `system.img`:
 
 ```bash
 sha256sum -c SHA256SUMS.txt
 unzstd system.img.zst
 ```
-*(Caso não tenha o `zstd` instalado: `sudo apt install zstd` no Ubuntu/Debian).*
+*(If `zstd` is not installed: `sudo apt install zstd` on Ubuntu/Debian).*
 
-### 2. Gravar via Fastboot
-1. Certifique-se de estar na ROM stock **MIUI 12.5 (`V12.5.9.0.RCUMIXM`)**.
-2. Desligue o celular e entre no modo **Fastboot** segurando **Power + Volume Menos**, depois conecte ao PC via USB.
-3. Reinicie para o modo **fastbootd** (obrigatório para gravar partições dinâmicas):
+### 2. Flash via Fastboot
+1. Make sure you are on the stock **MIUI 12.5 (`V12.5.9.0.RCUMIXM`)** ROM.
+2. Power off the phone and enter **Fastboot** mode by holding **Power + Volume Down**, then connect it to the PC via USB.
+3. Reboot into **fastbootd** (required to flash dynamic partitions):
    ```bash
    fastboot reboot fastboot
    ```
-   *(Aguarde aparecer a tela do `fastbootd` no aparelho).*
-4. Grave as partições:
+   *(Wait for the `fastbootd` screen to appear on the device).*
+4. Flash the partitions:
    ```bash
    fastboot flash dtbo dtbo.img
    fastboot flash boot boot.img
    fastboot flash system system.img
    ```
-5. Volte ao bootloader e inicie no Recovery:
+5. Return to the bootloader and boot into Recovery:
    ```bash
    fastboot reboot bootloader
    fastboot reboot recovery
    ```
-6. Na tela do Recovery no celular, formate os dados (obrigatório na primeira instalação):
-   - Toque em **Factory reset** -> **Format data / factory reset** -> **Format data**.
-   - Volte ao menu inicial e toque em **Reboot system now**.
+6. On the phone's Recovery screen, format the data (mandatory on first install):
+   - Tap **Factory reset** -> **Format data / factory reset** -> **Format data**.
+   - Go back to the main menu and tap **Reboot system now**.
 
 ---
 
-## Como Compilar do Zero
+## Building from Scratch
 
-### Opção A: Direto no Host Linux (Debian/Ubuntu x86_64 — sem Docker)
+### Option A: Directly on a Linux host (Debian/Ubuntu x86_64 — no Docker)
 ```bash
-# 1. Selecionar variante noble (24.04-2.x)
+# 1. Select the noble variant (24.04-2.x)
 ln -sf deviceinfo-noble deviceinfo
 
-# 2. Clonar ferramentas de build Halium (se ainda não existirem)
+# 2. Clone the Halium build tools (if not already present)
 [ -d build ] || git clone https://gitlab.com/ubports/community-ports/halium-generic-adaptation-build-tools -b main build
 
-# 3. Compilar kernel + pacote de adaptação do device
+# 3. Build kernel + device adaptation package
 PATH="$PWD/host_bin:/usr/sbin:/sbin:$PATH" ./build.sh -b build_dir
 
-# 4. Baixar rootfs 24.04-2.x + montar pacote OTA falso
+# 4. Download the 24.04-2.x rootfs + assemble the fake OTA package
 PATH="$PWD/host_bin:/usr/sbin:/sbin:$PATH" ./build/prepare-fake-ota.sh out/device_biloba_usrmerge.tar.xz ota
 
-# 5. Gerar boot.img, dtbo.img, rootfs.img e system.img em images/
+# 5. Generate boot.img, dtbo.img, rootfs.img and system.img in images/
 mkdir -p ota_work
 PATH="$PWD/host_bin:/usr/sbin:/sbin:$PATH" ./host_bin/make-images-rootless.sh ota images ota_work
 ```
 
-### Opção B: Usando o pacote pré-compilado `device_biloba_usrmerge.tar.xz` da Release (sem recompilar o kernel)
-Se quiser apenas atualizar o *rootfs* do Ubuntu Touch com uma nova build diária do UBports sem recompilar o kernel:
+### Option B: Using the prebuilt `device_biloba_usrmerge.tar.xz` from the Release (no kernel rebuild)
+If you only want to update the Ubuntu Touch *rootfs* with a new UBports daily build without rebuilding the kernel:
 ```bash
 [ -d build ] || git clone https://gitlab.com/ubports/community-ports/halium-generic-adaptation-build-tools -b main build
 mkdir -p out ota_work
@@ -165,7 +167,7 @@ PATH="$PWD/host_bin:/usr/sbin:/sbin:$PATH" ./build/prepare-fake-ota.sh out/devic
 PATH="$PWD/host_bin:/usr/sbin:/sbin:$PATH" ./host_bin/make-images-rootless.sh ota images ota_work
 ```
 
-### Opção C: Via Docker
+### Option C: Using Docker
 ```bash
 chmod +x build_auto.sh
 ./build_auto.sh noble
@@ -173,18 +175,18 @@ chmod +x build_auto.sh
 
 ---
 
-## Status do Hardware (`24.04-2.x`)
+## Hardware Status (`24.04-2.x`)
 
-| Categoria | Funcionalidade | Status |
+| Category | Feature | Status |
 | :--- | :--- | :---: |
-| **Tela & GPU** | Boot na interface (Lomiri), Aceleração de Hardware / Vídeo, Brilho manual e automático, Rotação, Double-tap to wake | ✅ |
-| **Áudio** | Alto-falante, Fone de ouvido, Microfone, Controle de volume | ✅ |
-| **Câmeras** | Foto, Vídeo, Alternar câmeras (traseira/frontal), Flash / Lanterna | ✅ |
-| **Rede & Celular** | Wi-Fi, Hotspot, Bluetooth, Modo Avião, Dual SIM, Dados móveis 4G/LTE, Ligações (2G/3G), SMS, MMS | ✅ |
-| **Sensores & Extras** | Leitor de Digital, LED de Notificação, Vibração (fix incluído), Cartão SD, MTP, ADB, Waydroid, Criptografia | ✅ |
-| **Kernel / Extras** | ZRAM 2,5 GiB (zstd), TCP BBR + `fq`, WireGuard embutido, NTFS (leitura/escrita), CIFS/SMB, USB gadget (ISO/pendrive/HID) | ✅ |
-| **Experimental / Pendente** | Monitor Externo Sem Fio (Miracast / Aethercast — patch incluído para teste), GPS, Controle remoto por infravermelho (driver e permissões incluídos; depende de app) | ⚠️ |
-| **Não suportado** | Rádio FM, VoLTE (aguardando suporte IMS MediaTek upstream no UBports) | ❌ |
+| **Display & GPU** | UI boot (Lomiri), hardware/video acceleration, manual and automatic brightness, rotation, double-tap to wake | ✅ |
+| **Audio** | Loudspeaker, headphones, microphone, volume control | ✅ |
+| **Cameras** | Photo, video, camera switching (rear/front), flash / torch | ✅ |
+| **Network & Cellular** | Wi-Fi, hotspot, Bluetooth, airplane mode, dual SIM, 4G/LTE mobile data, calls (2G/3G), SMS, MMS | ✅ |
+| **Sensors & Extras** | Fingerprint reader, notification LED, vibration (fix included), SD card, MTP, ADB, Waydroid, encryption | ✅ |
+| **Kernel / Extras** | 2.5 GiB ZRAM (zstd), TCP BBR + `fq`, built-in WireGuard, NTFS (read/write), CIFS/SMB, USB gadget (ISO/flash drive/HID) | ✅ |
+| **Experimental / Pending** | Wireless external display (Miracast / Aethercast — patch included for testing), GPS, infrared remote control (driver and permissions included; requires an app) | ⚠️ |
+| **Not supported** | FM radio, VoLTE (awaiting upstream MediaTek IMS support in UBports) | ❌ |
 
 ---
 
@@ -197,7 +199,7 @@ chmod +x build_auto.sh
   <img src="screenshots/openedappsmenu.png" width="22%" alt="Opened apps" />
 </p>
 
-## Créditos
-- Port Halium 11 original (`biloba`): [Xixired / biloba-ut](https://gitlab.com/biloba-ut)
+## Credits
+- Original Halium 11 port (`biloba`): [Xixired / biloba-ut](https://gitlab.com/biloba-ut)
 - Kernel source: [biloba-kernel (`halium-11`)](https://gitlab.com/biloba-ut/biloba-kernel)
-- Sistema e Rootfs: [UBports Foundation](https://ubports.com/)
+- System and Rootfs: [UBports Foundation](https://ubports.com/)
